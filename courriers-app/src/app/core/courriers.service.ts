@@ -39,27 +39,22 @@ export class CourriersService {
     const db = this.fb.firestore();
     // Année de la séquence : celle du تاريخ الوصول (début du champ ISO).
     const yearStr = yearOf(input.dateArrivee) || String(new Date().getFullYear());
-    // Maximum de la séquence POUR L'ANNÉE du تاريخ الوصول : on parcourt les
-    // docs les plus récents (seq décroissant) et s'arrête dès que l'année
-    // courante change (les seq étant attribués dans l'ordre, le max de
-    // l'année est toujours dans ce premier bloc) — sans titre de goutte,
-    // la première année différente met fin à la recherche ; les docs
-    // d'une autre année plus anciens sont ignorés.
+    // Maximum de la séquence POUR L'ANNÉE du تاريخ الوصول : on parcourt TOUS
+    // les docs (seq décroissant) jusqu'à voir 50 documents de cette année —
+    // le max de l'année est ainsi garanti même si des années plus récentes
+    // occupent les premières lignes du tri. On ignore les docs d'autres
+    // années sans s'arrêter (une année plus ancienne peut arriver après).
     const snap = await getDocs(query(collection(db, COL), orderBy('seq', 'desc'), limit(50)));
     let seq = 0;
-    let seenThisYear = false;
-    const docs = snap.docs;
-    for (let i = 0; i < docs.length; i++) {
-      const data = docs[i].data() as Courrier;
+    let seen = 0;
+    snap.forEach((d) => {
+      const data = d.data() as Courrier;
       const y = yearOf(data.dateArrivee);
-      if (y === yearStr) {
-        seenThisYear = true;
-        const s = Number(data.seq ?? 0);
-        if (Number.isFinite(s) && s > seq) seq = s;
-      } else if (seenThisYear) {
-        break; // bloc de l'année terminé : le max est déjà connu
-      }
-    }
+      if (y !== yearStr) return; // autre année (ou ancien format sans date)
+      seen++;
+      const s = Number(data.seq ?? 0);
+      if (Number.isFinite(s) && s > seq) seq = s;
+    });
     // Pré-vérification d'existence + retries : 2 créations simultanées
     // ne reçoivent jamais le même id.
     for (let attempt = 0; attempt < 5; attempt++) {
