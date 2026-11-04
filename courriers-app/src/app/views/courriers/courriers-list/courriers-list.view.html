@@ -1,4 +1,3 @@
-  <button type="button" (click)="openCreate()" class="btn btn-primary btn-sm users-add-btn add-btn-top" [style.visibility]="ctrl.isSecretariat() ? 'visible' : 'hidden'" [disabled]="!ctrl.isSecretariat()">+ إضافة مراسلة</button>
 <div class="row g-4 composed-bento">
   <div class="col-12 mt-0">
     <div class="card card-custom card-composed courriers-card h-100">
@@ -8,7 +7,8 @@
           <span class="composed-card-icon composed-card-icon--table" aria-hidden="true"></span>
           <div class="w-100">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <h2 class="h5 fw-bold mb-0 page-main-title">التصرف في المراسلات</h2>
+              <h2 class="h5 fw-bold mb-0 page-main-title">{{ pageTitle }}</h2>
+              <button type="button" (click)="openCreate()" class="btn btn-primary btn-sm users-add-btn mx-auto" [style.visibility]="ctrl.isSecretariat() && !isPublic() ? 'visible' : 'hidden'" [disabled]="!ctrl.isSecretariat() || isPublic()">+ إضافة مراسلة</button>
               <div class="programmes-total text-start">
                 @if (!ctrl.loading()) {
                   {{ ctrl.filtered().length === ctrl.scoped().length ? `${ctrl.scoped().length} ${ctrl.scoped().length > 1 ? 'مراسلات' : 'مراسلة'}` : `${ctrl.filtered().length} / ${ctrl.scoped().length} مراسلات` }}
@@ -85,7 +85,7 @@
             <app-export-buttons
               [headers]="ctrl.exportHeaders()"
               [rows]="ctrl.exportRows()"
-              title="التصرف في المراسلات"
+              [title]="pageTitle"
               filenameBase="courriers"
             ></app-export-buttons>
           </div>
@@ -142,9 +142,13 @@
                       } @else { <span class="empty-dash">-</span> }</td>
                     <td class="action-cell" (click)="$event.stopPropagation()">
                       <div class="row-actions">
-                      <button type="button" class="user-action-btn user-action-edit" (click)="openEdit(c)">تعديل</button>
-                      @if (ctrl.isSecretariat()) {
-                        <button type="button" class="user-action-btn user-action-delete" (click)="remove(c)">حذف</button>
+                      @if (isPublic()) {
+                        <button type="button" class="user-action-btn user-action-view" (click)="openView(c)">اطلاع</button>
+                      } @else {
+                        <button type="button" class="user-action-btn user-action-edit" (click)="openEdit(c)">تعديل</button>
+                        @if (ctrl.isSecretariat()) {
+                          <button type="button" class="user-action-btn user-action-delete" (click)="remove(c)">حذف</button>
+                        }
                       }
                       </div>
                     </td>
@@ -172,11 +176,12 @@
 </div>
 
 @if (showForm()) {
-  <app-popup [title]="editing() ? 'تعديل المراسلة' : 'مراسلة جديدة'" [wide]="true" (closed)="showForm.set(false)">
+  <app-popup [title]="isPublic() ? 'الاطلاع على المراسلة' : (editing() ? 'تعديل المراسلة' : 'مراسلة جديدة')" [wide]="true" (closed)="showForm.set(false)">
     <app-courrier-form
       [courrier]="editing()"
       [restoreDraft]="restoreDraft()"
       [serverError]="saveError()"
+      [readOnly]="isPublic()"
       (submitted)="onSubmitted($event)"
       (cancelled)="showForm.set(false)"
     ></app-courrier-form>

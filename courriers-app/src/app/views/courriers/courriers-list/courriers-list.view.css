@@ -11,6 +11,10 @@
 .courriers-scroll thead th { border-bottom: 2px solid var(--cp-accent) !important; }
 .courriers-scroll thead th,
 .courriers-scroll tbody td { border-inline-start: 1px solid rgba(11, 90, 110, 0.1); }
+/* Cellules en dir="ltr" (dates, رقم) : inline-start bascule à gauche,
+   le filet manquerait donc à droite → on l'ajoute explicitement. */
+.courriers-scroll thead th[dir="ltr"],
+.courriers-scroll tbody td[dir="ltr"] { border-inline-end: 1px solid rgba(11, 90, 110, 0.1); }
 .courriers-scroll tbody tr { transition: background-color 0.15s ease; }
 
 /* Courrier qui vient d'être ajouté/modifié : la ligne clignote brièvement. */
@@ -63,13 +67,6 @@
 .courriers-scroll tbody td.text-truncate-cell { max-width: 170px; }
 .courriers-scroll tbody td.text-truncate-cell--wide { max-width: 340px; }
 .courriers-card { max-width: 100%; margin-inline: auto; }
-.add-btn-top {
-  position: relative;
-  display: block;
-  width: fit-content;
-  margin: 0rem auto 2rem auto;   /* très serré au-dessus, centre horizontalement */
-  font-size: 1.15rem; padding: 0.7rem 2.6rem;
-}
 .badge-dest { background: rgba(14, 157, 181, 0.14); color: #0b2e38; border: 1px solid rgba(14,157,181,0.22); }
 .badge-archive { background: #f1f3f5; color: #6c757d; border: 1px solid #dee2e6; }
 .badge-yes { background: rgba(14, 157, 181, 0.16); color: #0b5a6e; border: 1px solid rgba(14,157,181,0.3); }
@@ -92,5 +89,7 @@
 .search-scope { font-size: 0.75em; }
 .user-action-btn { border-radius: 10px; font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.6rem; cursor: pointer; border: 1px solid; background: #fff; white-space: nowrap; }
 .user-action-edit { color: #b8860b; border-color: rgba(184,134,11,0.35); }
+/* Consultation (اطلاع) : teal CNSS, distinct de l'édition */
+.user-action-view { color: #0e7c8f; border-color: rgba(14,124,143,0.4); }
 .user-action-delete { color: #dc3545; border-color: rgba(220, 53, 69, 0.35); }
 .user-action-btn:hover { filter: brightness(0.95); }

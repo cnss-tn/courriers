@@ -115,7 +115,7 @@
           <app-dropdown
             [options]="['في طور الانجاز', 'منتهية', 'للحفظ']"
             [value]="form.controls['status'].value"
-            [disabled]="!ctrl.isSecretariat()"
+            [disabled]="readOnly || !ctrl.isSecretariat()"
             [searchable]="false"
             (valueChange)="form.patchValue({ status: $event })"
           ></app-dropdown>
@@ -125,10 +125,12 @@
   </div>
 
   <div class="cx-footer cx-footer-center">
-    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="cancelled.emit()">إلغاء</button>
-    <button type="submit" class="btn btn-primary btn-sm" [disabled]="saving()">
-      <span>{{ isEdit ? 'حفظ التعديلات' : 'إضافة المراسلة' }}</span>
-      @if (saving()) { <span class="spinner-border spinner-border-sm me-2"></span> }
-    </button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="cancelled.emit()">{{ readOnly ? 'إغلاق' : 'إلغاء' }}</button>
+    @if (!readOnly) {
+      <button type="submit" class="btn btn-primary btn-sm" [disabled]="saving()">
+        <span>{{ isEdit ? 'حفظ التعديلات' : 'إضافة المراسلة' }}</span>
+        @if (saving()) { <span class="spinner-border spinner-border-sm me-2"></span> }
+      </button>
+    }
   </div>
 </form>

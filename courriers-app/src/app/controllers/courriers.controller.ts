@@ -79,6 +79,8 @@ export class CourriersController {
   readonly fieldScope = computed<CourrierValidationScope>(() =>
     this.isInternal() ? 'response' : 'base',
   );
+  /** Page publique (consultation) : tous les courriers visibles, aucune modification. */
+  readonly publicMode = signal(false);
 
   // --- état ---
   readonly all = signal<Courrier[]>([]);
@@ -147,7 +149,11 @@ export class CourriersController {
 
   /** Périmètre visible : un interne ne voit que les courriers qui lui sont adressés. */
   readonly scoped = computed(() =>
-    this.isInternal() ? this.all().filter((c) => this.isAddressedToMe(c)) : this.all(),
+    this.publicMode()
+      ? this.all()
+      : this.isInternal()
+        ? this.all().filter((c) => this.isAddressedToMe(c))
+        : this.all(),
   );
 
   readonly filtered = computed(() => {
@@ -296,6 +302,14 @@ export class CourriersController {
     this.fMonthReception.set('');
     this.fStatus.set('');
     // page stays on current page (user request)
+  }
+
+  /** Bascule consultation publique / espace de travail (filtres remis à zéro). */
+  setPublicMode(on: boolean): void {
+    if (this.publicMode() === on) return;
+    this.publicMode.set(on);
+    this.resetFilters();
+    this.page.set(1);
   }
 
   goTo(p: number): void {

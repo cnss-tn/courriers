@@ -1,5 +1,6 @@
-import { Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { CourriersController } from '../../../controllers/courriers.controller';
 import { Courrier, CourrierDraft, formatSeq } from '../../../models/courrier.model';
 import { ExportButtonsComponent } from '../../../shared/components/export-buttons/export-buttons';
@@ -28,9 +29,17 @@ import { AuthService } from '../../../core/auth.service';
   templateUrl: './courriers-list.view.html',
   styleUrl: './courriers-list.view.css',
 })
-export class CourriersListView implements OnInit {
+export class CourriersListView implements OnInit, OnDestroy {
   protected ctrl = inject(CourriersController);
   protected auth = inject(AuthService);
+  private route = inject(ActivatedRoute);
+
+  /** Consultation publique : tous les courriers, aucune action de modification. */
+  readonly isPublic = signal(false);
+
+  get pageTitle(): string {
+    return this.isPublic() ? 'الصفحة العامة' : 'التصرف في المراسلات';
+  }
 
   showForm = signal(false);
   editing = signal<Courrier | null>(null);
@@ -89,12 +98,21 @@ export class CourriersListView implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    this.isPublic.set(this.route.snapshot.data['mode'] === 'public');
+    this.ctrl.setPublicMode(this.isPublic());
     await this.ctrl.reload();
     await this.ctrl.loadFormLists();
     setTimeout(() => this.syncTableEdge());
   }
 
+  ngOnDestroy(): void {
+    // Retour à l'espace de travail : la page publique ne doit pas laisser
+    // le périmètre « tous les courriers » actif.
+    this.ctrl.setPublicMode(false);
+  }
+
   openCreate(): void {
+    if (this.isPublic()) return;
     this.saveToken++;
     this.restoreDraft.set(null);
     this.editing.set(null);
@@ -103,6 +121,16 @@ export class CourriersListView implements OnInit {
   }
 
   openEdit(c: Courrier): void {
+    if (this.isPublic()) return;
+    this.saveToken++;
+    this.restoreDraft.set(null);
+    this.editing.set(c);
+    this.saveError.set('');
+    this.showForm.set(true);
+  }
+
+  /** Consultation publique : ouvre la fiche en lecture seule (tous les champs désactivés). */
+  openView(c: Courrier): void {
     this.saveToken++;
     this.restoreDraft.set(null);
     this.editing.set(c);

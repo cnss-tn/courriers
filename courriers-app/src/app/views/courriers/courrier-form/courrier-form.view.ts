@@ -27,6 +27,8 @@ export class CourrierFormView implements OnInit, OnChanges {
   /** Brouillon à restaurer après un échec d'enregistrement (ne rien perdre). */
   @Input() restoreDraft: CourrierDraft | null = null;
   @Input() serverError = '';
+  /** Mode consultation : tous les champs désactivés, aucune soumission possible. */
+  @Input() readOnly = false;
   @Output() submitted = new EventEmitter<CourrierDraft>();
   @Output() cancelled = new EventEmitter<void>();
 
@@ -44,14 +46,14 @@ export class CourrierFormView implements OnInit, OnChanges {
     return !!this.courrier?.id;
   }
 
-  /** Champs d'identification/réception figés pour un utilisateur interne. */
+  /** Champs d'identification/réception figés pour un utilisateur interne ou en consultation. */
   get baseDisabled(): boolean {
-    return this.ctrl.isInternal();
+    return this.readOnly || this.ctrl.isInternal();
   }
 
-  /** Champs de réponse figés pour le secrétariat. */
+  /** Champs de réponse figés pour le secrétariat ou en consultation. */
   get responseDisabled(): boolean {
-    return this.ctrl.isSecretariat();
+    return this.readOnly || this.ctrl.isSecretariat();
   }
 
   ngOnInit(): void {
@@ -82,6 +84,8 @@ export class CourrierFormView implements OnInit, OnChanges {
       ? ['dateArrivee', 'source', 'typePartie', 'identitePartie', 'objet', 'destinataire', 'dateReception', 'ihalaIla']
       : ['reponseRecue', 'dateReponseRecue', 'reponseFinale', 'dateReponseFinale', 'jihaReponse'];
     for (const key of locked) this.form.get(key)?.disable({ emitEvent: false });
+    // Consultation : aucune saisie possible, tous les contrôles désactivés.
+    if (this.readOnly) this.form.disable({ emitEvent: false });
     void this.ctrl.loadFormLists();
   }
 
@@ -119,6 +123,7 @@ export class CourrierFormView implements OnInit, OnChanges {
   }
 
   submit(): void {
+    if (this.readOnly) return; // consultation : jamais de soumission
     const draft = this.form.getRawValue() as CourrierDraft;
     const errors = validateCourrierDraft(draft, this.ctrl.fieldScope()); // validation = MODEL
     if (errors.length) {

@@ -49,10 +49,16 @@ app-root { display: flex; flex-direction: column; min-height: 100vh; }
 }
 
 /* Logo + logout fixes (sans barre de navigation) */
+.page-logo-link { position: fixed; top: 0.7rem; right: 1rem; z-index: 100; display: inline-flex; }
 .page-logo {
-  position: fixed; top: 0.7rem; right: 1rem; z-index: 100;
   object-fit: contain; border-radius: 5em;
   box-shadow: 0 2px 14px rgba(14, 157, 181, 0.18);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.page-logo-link:hover .page-logo {
+  transform: scale(1.06);
+  box-shadow: 0 4px 18px rgba(14, 157, 181, 0.3);
 }
 .page-logout {
   position: fixed; top: 0.7rem; left: 1rem; z-index: 100;
@@ -93,7 +99,7 @@ app-root { display: flex; flex-direction: column; min-height: 100vh; }
 .page-home:hover { color: #fff; filter: brightness(0.95); }
 
 /* Contenu */
-.composed-main { position: relative; max-width: 100%; padding-bottom: 1.5rem; padding-inline: 1rem; margin-top: 3em; }
+.composed-main { position: relative; max-width: 100%; padding-bottom: 1.5rem; padding-inline: 1rem; margin-top: 7.5em; }
 .row.composed-bento { --bs-gutter-y: 0; }
 
 /* Cartes */
@@ -184,6 +190,7 @@ app-root { display: flex; flex-direction: column; min-height: 100vh; }
 .programmes-page-number { border: 1px solid rgba(11,90,110,0.18); background: rgba(255,255,255,0.6); color: var(--cp-muted); border-radius: 999px; font-weight: 800; font-size: 0.8rem; min-width: 2.15rem; height: 2.15rem; }
 .programmes-page-number.is-active { background: linear-gradient(135deg, var(--cp-accent), var(--cp-accent-mid)); border-color: transparent; color: #fff; }
 .programmes-total { font-size: 0.8rem; font-weight: 700; color: var(--cp-muted); text-align: center; }
+.programmes-total.text-start { margin-right: 14em; }
 .programmes-page-btn { font-weight: 600; font-size: 0.82rem; border: none; background: transparent; color: var(--cp-muted); }
 
 /* Formulaires popup */
@@ -249,7 +256,7 @@ app-root { display: flex; flex-direction: column; min-height: 100vh; }
 /* Boutons d'action des tableaux (registre + users) */
 .row-actions { display: flex; gap: 0.3rem; justify-content: center; }
 .user-action-btn { border-radius: 10px; font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.6rem; cursor: pointer; border: 1px solid; background: #fff; white-space: nowrap; }
-.user-action-view { color: #0d6efd; border-color: rgba(13,110,253,0.35); }
+.user-action-view { color: #0e7c8f; border-color: rgba(14,124,143,0.4); }
 .user-action-edit { color: #b8860b; border-color: rgba(184,134,11,0.35); }
 .user-action-delete { color: #dc3545; border-color: rgba(220,53,69,0.35); }
 .user-action-btn:hover { filter: brightness(0.95); }
