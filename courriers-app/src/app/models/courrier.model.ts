@@ -5,7 +5,8 @@ export type ReponseRecue = 'نعم' | 'لا';
 
 export interface Courrier {
   id?: string;
-  /** Séquence numérique 1..n (attribuée automatiquement à la création) */
+  /** Séquence numérique annuelle : 1..99999 pour l'année de dateArrivee
+   *  (attribuée automatiquement à la création). */
   seq: number;
   dateArrivee: string; // YYYY-MM-DD
   source: string;
@@ -127,7 +128,25 @@ export function validateCourrierDraft(
   return errors;
 }
 
-/** Affichage du الرقم sur 5 chiffres : 1 -> « 00001 » (jamais de #). */
-export function formatSeq(seq: number | string): string {
-  return String(seq ?? '').padStart(5, '0');
+/**
+ * Affichage du الرقم « année-xxxxx » : ex. (2026, 9) -> « 2026-00009 ».
+ * `year` : année (celle du تاريخ الوصول) ; `seq` : séquence annuelle
+ * (jamais de #). Si l'année est absente (ancien doc sans date), on renvoie
+ * « xxxxx » seul.
+ */
+export function formatSeq(seq: number | string, year?: number | string): string {
+  const num = String(seq ?? '').padStart(5, '0');
+  const y = String(year ?? '').trim();
+  return y ? `${y}-${num}` : num;
+}
+
+/** Année d'une date ISO « YYYY-MM-DD » ('' si absente/invalide). */
+export function yearOf(dateISO: string | undefined | null): string {
+  const y = String(dateISO || '').slice(0, 4);
+  return /^\d{4}$/.test(y) ? y : '';
+}
+
+/** Formate le الرقم d'un courrier : année du تاريخ الوصول + seq annuel. */
+export function formatNumero(c: Pick<Courrier, 'seq' | 'dateArrivee'>): string {
+  return formatSeq(c.seq, yearOf(c.dateArrivee));
 }

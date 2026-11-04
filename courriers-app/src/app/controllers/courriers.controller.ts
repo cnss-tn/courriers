@@ -9,7 +9,7 @@ import {
   Courrier,
   CourrierDraft,
   CourrierValidationScope,
-  formatSeq,
+  formatNumero,
   validateCourrierDraft,
 } from '../models/courrier.model';
 import { UserType } from '../models/user.model';
@@ -161,8 +161,8 @@ export class CourriersController {
     return this.scoped().filter((c) => {
       if (
         q &&
-        // بحث في : الرقم / هوية الطرف المعني / الموضوع / الرد النهائي / جهة الرد النهائي
-        ![String(c.seq), c.identitePartie, c.objet, c.reponseFinale, c.jihaReponse].some((v) =>
+        // بحث في : الرقم (année-xxxxx / xxxxx) / هوية الطرف المعني / الموضوع / الرد النهائي / جهة الرد النهائي
+        ![String(c.seq), formatNumero(c), c.identitePartie, c.objet, c.reponseFinale, c.jihaReponse].some((v) =>
           String(v || '').toLowerCase().includes(q),
         )
       )
@@ -397,7 +397,7 @@ export class CourriersController {
 
   exportRows(): string[][] {
     return this.sorted().map((c) => [
-      formatSeq(c.seq), c.dateArrivee, c.source, c.typePartie, c.identitePartie, c.objet,
+      formatNumero(c), c.dateArrivee, c.source, c.typePartie, c.identitePartie, c.objet,
       c.destinataire, c.dateReception, c.ihalaIla, c.reponseRecue, c.dateReponseRecue,
       c.reponseFinale, c.dateReponseFinale, c.jihaReponse, c.status || '',
     ]);

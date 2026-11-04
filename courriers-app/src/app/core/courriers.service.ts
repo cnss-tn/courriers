@@ -11,15 +11,19 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import { FirebaseService } from './firebase.service';
-import { Courrier, formatSeq } from '../models/courrier.model';
+import { Courrier, formatSeq, yearOf } from '../models/courrier.model';
 
 const COL = 'courriers';
 
 /**
- * CRUD des courriers + séquence numérique.
- * Règle : next = max(seq existants) + 1 (jamais de trou réutilisé sauf si
- * le dernier est supprimé) ; base vide -> on repart de 1.
- * Doc id : `C-00001`, `C-00002`, ... Transaction anti-doublon.
+ * CRUD des courriers + séquence numérique annuelle.
+ * Règle : الرقم = ANNEE-XXXXX (ex. 2026-00009) — la séquence reprend à 1
+ * pour chaque année, l'année étant celle du champ dateArrivee saisi dans le
+ * formulaire. Un doc de l'année concernée existe déjà -> seq = max + 1 ;
+ * sinon on démarre à 1 pour cette année.
+ * Doc id : `année-xxxxx` (ex. `2026-00001`) — même valeur que le الرقم
+ * affiché : tous les documents suivent ce format.
+ * Transaction anti-doublon.
  */
 @Injectable({ providedIn: 'root' })
 export class CourriersService {
@@ -33,18 +37,34 @@ export class CourriersService {
 
   async create(input: Omit<Courrier, 'id' | 'seq'>): Promise<Courrier> {
     const db = this.fb.firestore();
-    // Dernier seq existant (0 si base vide -> on repart de 1).
-    const snap = await getDocs(query(collection(db, COL), orderBy('seq', 'desc'), limit(1)));
+    // Année de la séquence : celle du تاريخ الوصول (début du champ ISO).
+    const yearStr = yearOf(input.dateArrivee) || String(new Date().getFullYear());
+    // Maximum de la séquence POUR L'ANNÉE du تاريخ الوصول : on parcourt les
+    // docs les plus récents (seq décroissant) et s'arrête dès que l'année
+    // courante change (les seq étant attribués dans l'ordre, le max de
+    // l'année est toujours dans ce premier bloc) — sans titre de goutte,
+    // la première année différente met fin à la recherche ; les docs
+    // d'une autre année plus anciens sont ignorés.
+    const snap = await getDocs(query(collection(db, COL), orderBy('seq', 'desc'), limit(50)));
     let seq = 0;
-    snap.forEach((d) => {
-      const s = Number((d.data() as Courrier)['seq'] ?? 0);
-      if (Number.isFinite(s) && s > seq) seq = s;
-    });
+    let seenThisYear = false;
+    const docs = snap.docs;
+    for (let i = 0; i < docs.length; i++) {
+      const data = docs[i].data() as Courrier;
+      const y = yearOf(data.dateArrivee);
+      if (y === yearStr) {
+        seenThisYear = true;
+        const s = Number(data.seq ?? 0);
+        if (Number.isFinite(s) && s > seq) seq = s;
+      } else if (seenThisYear) {
+        break; // bloc de l'année terminé : le max est déjà connu
+      }
+    }
     // Pré-vérification d'existence + retries : 2 créations simultanées
     // ne reçoivent jamais le même id.
     for (let attempt = 0; attempt < 5; attempt++) {
       seq += 1;
-      const id = `C-${formatSeq(seq)}`;
+      const id = `${yearStr}-${formatSeq(seq)}`;
       const existing = await getDoc(doc(db, COL, id));
       if (existing.exists()) continue;
       const now = Date.now();

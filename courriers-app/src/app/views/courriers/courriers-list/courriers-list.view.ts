@@ -2,7 +2,7 @@ import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } f
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { CourriersController } from '../../../controllers/courriers.controller';
-import { Courrier, CourrierDraft, formatSeq } from '../../../models/courrier.model';
+import { Courrier, CourrierDraft, formatNumero } from '../../../models/courrier.model';
 import { ExportButtonsComponent } from '../../../shared/components/export-buttons/export-buttons';
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
@@ -51,7 +51,8 @@ export class CourriersListView implements OnInit, OnDestroy {
 
   /** Options du champ رد نهائي. */
   readonly reponseOptions = ['نعم', 'لا'];
-  protected readonly fmtSeq = formatSeq;
+  /** Formatter du الرقم : « année-xxxxx » (année du تاريخ الوصول + seq annuel). */
+  protected readonly fmtSeq = formatNumero;
 
   /** Sonde invisible (même police que les toggles des filtres) pour mesurer les options. */
   @ViewChild('fitProbe') private fitProbe?: ElementRef<HTMLElement>;

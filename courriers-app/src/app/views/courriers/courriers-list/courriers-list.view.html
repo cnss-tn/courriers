@@ -115,7 +115,7 @@
                 }
                 @for (c of ctrl.slice(); track c.id) {
                   <tr class="courrier-row" [attr.data-id]="c.id">
-                    <td class="seq-cell" dir="ltr">{{ fmtSeq(c.seq) }}</td>
+                    <td class="seq-cell" dir="ltr">{{ fmtSeq(c) }}</td>
                     <td dir="ltr" class="text-nowrap"><small>{{ c.dateArrivee }}</small></td>
                     <td>{{ c.source }}</td>
                     <td>{{ c.typePartie }}</td>
