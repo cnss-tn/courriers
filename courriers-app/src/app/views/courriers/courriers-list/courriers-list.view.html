@@ -164,7 +164,7 @@
           [totalPages]="ctrl.totalPages()"
           [total]="ctrl.scoped().length"
           [filtered]="ctrl.filtered().length"
-          [pageSize]="ctrl.pageSize"
+          [pageSize]="ctrl.pageSize()"
           unit="مراسلة"
           unitPlural="مراسلات"
           (pageChange)="ctrl.goTo($event)"

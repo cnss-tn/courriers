@@ -1,4 +1,13 @@
-.courriers-scroll { overflow-x: auto; min-height: 220px; }
+/* La page tableau remplit la hauteur fournie par .composed-main--fill :
+   chaque niveau transmet la contrainte (min-height: 0) pour que
+   .courriers-scroll prenne tout l'espace restant, sans dépasser le viewport. */
+:host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+:host > .row.composed-bento { flex: 1 1 auto; min-height: 0; min-width: 0; }
+:host > .row.composed-bento > .col-12 { display: flex; min-height: 0; min-width: 0; }
+.courriers-card { display: flex; flex-direction: column; min-width: 0; }
+.courriers-card > .card-composed-body { flex: 1 1 auto; min-height: 0; }
+
+.courriers-scroll { flex: 1 1 auto; min-height: 0; overflow-x: auto; overflow-y: hidden; }
 /* En-tête collant (nécessaire dès que le tableau défile en interne) */
 .courriers-scroll thead th { position: sticky; top: 0; z-index: 2; }
 .courriers-scroll table { min-width: 1740px; font-size: 0.75rem; }

@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { CourriersController } from '../../../controllers/courriers.controller';
@@ -29,10 +29,11 @@ import { AuthService } from '../../../core/auth.service';
   templateUrl: './courriers-list.view.html',
   styleUrl: './courriers-list.view.css',
 })
-export class CourriersListView implements OnInit, OnDestroy {
+export class CourriersListView implements OnInit, AfterViewInit, OnDestroy {
   protected ctrl = inject(CourriersController);
   protected auth = inject(AuthService);
   private route = inject(ActivatedRoute);
+  private ngZone = inject(NgZone);
 
   /** Consultation publique : tous les courriers, aucune action de modification. */
   readonly isPublic = signal(false);
@@ -63,6 +64,11 @@ export class CourriersListView implements OnInit, OnDestroy {
   /** Vrai quand le défilement horizontal est au bout : l'ombre de la colonne figée n'est plus utile. */
   tableAtEnd = signal(false);
 
+  /** Suivi de la hauteur du conteneur tableau (nombre de lignes adaptatif). */
+  private resizeObserver?: ResizeObserver;
+  private measureTimer?: ReturnType<typeof setTimeout>;
+  private readonly onWindowResize = () => this.scheduleMeasure();
+
   onTableScroll(e: Event): void {
     const el = e.target as HTMLElement;
     const max = el.scrollWidth - el.clientWidth;
@@ -77,23 +83,64 @@ export class CourriersListView implements OnInit, OnDestroy {
   }
 
   /**
+   * Ajuste le nombre de lignes par page à l'espace vertical réellement
+   * disponible dans le tableau : en-tête + lignes doivent tenir dans le
+   * conteneur, sans scroll vertical ni espace perdu sous la dernière ligne.
+   */
+  private measureRows(): void {
+    const wrap = this.tableScroll?.nativeElement;
+    if (!wrap || this.ctrl.loading()) return;
+    const thead = wrap.querySelector('thead');
+    const row = wrap.querySelector('tbody tr.courrier-row');
+    if (!thead || !row) return;
+    const rowHeight = row.getBoundingClientRect().height;
+    const headHeight = thead.getBoundingClientRect().height;
+    if (rowHeight <= 0) return;
+    // clientHeight exclut la barre de défilement horizontale ; -2 px de marge
+    // pour absorber les arrondis de bordure.
+    const available = wrap.clientHeight - headHeight - 2;
+    if (available <= 0) return;
+    const rows = Math.max(1, Math.min(50, Math.floor(available / rowHeight)));
+    // ResizeObserver s'exécute hors zone Angular : on revient dans la zone.
+    this.ngZone.run(() => this.ctrl.setPageSize(rows));
+  }
+
+  private scheduleMeasure(): void {
+    clearTimeout(this.measureTimer);
+    this.measureTimer = setTimeout(() => {
+      this.measureTimer = undefined;
+      this.measureRows();
+    }, 0);
+  }
+
+  /**
    * Largeur du filtre = plus longue option mesurée + chrome
    * (paddings toggle, chevron, ✕, espacements, marge).
    * `withCode` : les options affichent un badge code (مصدر).
    * `max` : plafond optionnel (le toggle tronque avec …, le panneau garde le texte entier).
+   * Mesure mise en cache : la valeur doit être stable d'une détection à
+   * l'autre (sinon erreur NG0100 en mode dev). Le cache est vidé quand les
+   * polices sont chargées (voir ngAfterViewInit).
    */
+  private readonly widthCache = new Map<string, number>();
+
   filterWidth(opts: string[], withCode = false, max = 0): string {
-    const all = [...opts, 'الكل'];
-    const el = this.fitProbe?.nativeElement;
-    let text = 0;
-    if (el) {
-      for (const o of all) {
-        el.textContent = o || 'الكل';
-        text = Math.max(text, el.scrollWidth);
+    const key = `${withCode ? 1 : 0}|${max}|${opts.join('\u241f')}`;
+    let text = this.widthCache.get(key);
+    if (text === undefined) {
+      const all = [...opts, 'الكل'];
+      const el = this.fitProbe?.nativeElement;
+      text = 0;
+      if (el) {
+        for (const o of all) {
+          el.textContent = o || 'الكل';
+          text = Math.max(text, el.scrollWidth);
+        }
+      } else {
+        const longest = all.reduce((m, o) => Math.max(m, (o || '').length), 0);
+        text = longest * 7;
       }
-    } else {
-      const longest = all.reduce((m, o) => Math.max(m, (o || '').length), 0);
-      text = longest * 7;
+      this.widthCache.set(key, text);
     }
     return `${Math.min(Math.ceil(text) + 76 + (withCode ? 56 : 0), max || Infinity)}px`;
   }
@@ -104,9 +151,35 @@ export class CourriersListView implements OnInit, OnDestroy {
     await this.ctrl.reload();
     await this.ctrl.loadFormLists();
     setTimeout(() => this.syncTableEdge());
+    // Après le premier rendu des lignes : calcule la taille de page adaptée.
+    setTimeout(() => this.scheduleMeasure(), 0);
+  }
+
+  ngAfterViewInit(): void {
+    const el = this.tableScroll?.nativeElement;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.scheduleMeasure());
+      this.resizeObserver.observe(el);
+    }
+    window.addEventListener('resize', this.onWindowResize);
+    // Les polices modifient la hauteur des lignes : re-mesurer une fois prêtes.
+    if (typeof document !== 'undefined' && document.fonts) {
+      void document.fonts.ready.then(() => {
+        this.widthCache.clear();
+        this.scheduleMeasure();
+      });
+    }
+    // Après le premier tick (la sonde est rendue) : largeurs réelles + lignes.
+    setTimeout(() => {
+      this.widthCache.clear();
+      this.scheduleMeasure();
+    }, 0);
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.measureTimer);
+    this.resizeObserver?.disconnect();
+    window.removeEventListener('resize', this.onWindowResize);
     // Retour à l'espace de travail : la page publique ne doit pas laisser
     // le périmètre « tous les courriers » actif.
     this.ctrl.setPublicMode(false);
@@ -191,7 +264,7 @@ export class CourriersListView implements OnInit, OnDestroy {
       index = this.ctrl.sorted().findIndex((c) => c.id === id);
     }
     if (index < 0) return; // hors périmètre du rôle
-    this.ctrl.goTo(Math.floor(index / this.ctrl.pageSize) + 1);
+    this.ctrl.goTo(Math.floor(index / this.ctrl.pageSize()) + 1);
     // Laisse le temps à la page de se rendre avant de cibler la ligne.
     setTimeout(() => this.revealRow(id), 80);
   }

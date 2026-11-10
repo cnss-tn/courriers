@@ -69,7 +69,8 @@ export class CourriersController {
   private recipients = inject(RecipientsService);
   private auth = inject(AuthService);
 
-  readonly pageSize = 5;
+  /** Nombre de lignes par page : recalculé selon la hauteur du viewport. */
+  readonly pageSize = signal(5);
 
   // --- rôle (secrétariat = saisie, interne = traitement des réponses) ---
   readonly role = computed<UserType>(() => this.auth.currentUser()?.type ?? 'internal');
@@ -101,6 +102,9 @@ export class CourriersController {
   readonly fMonthArrivee = signal('');
   readonly fMonthReception = signal('');
   readonly page = signal(1);
+  /** Ancre de redimensionnement : id de la première ligne visible. */
+  private resizeAnchorId: string | null = null;
+  private resizeAnchorTimer?: ReturnType<typeof setTimeout>;
   /** Tri du registre (comme campagnes : clic = croissant, re-clic = inverse, retour page 1). */
   readonly sortKey = signal<CourrierSortKey>('seq');
   readonly sortDir = signal<'asc' | 'desc'>('asc');
@@ -179,12 +183,12 @@ export class CourriersController {
   });
 
   readonly totalPages = computed(() =>
-    Math.max(1, Math.ceil(this.filtered().length / this.pageSize)),
+    Math.max(1, Math.ceil(this.filtered().length / this.pageSize())),
   );
 
   readonly slice = computed(() => {
-    const start = (this.page() - 1) * this.pageSize;
-    return this.sorted().slice(start, start + this.pageSize);
+    const start = (this.page() - 1) * this.pageSize();
+    return this.sorted().slice(start, start + this.pageSize());
   });
 
   /** Lignes filtrées puis triées (le tri ne change pas le nombre de résultats). */
@@ -313,7 +317,35 @@ export class CourriersController {
   }
 
   goTo(p: number): void {
+    this.resizeAnchorId = null;
     this.page.set(Math.min(Math.max(1, p), this.totalPages()));
+  }
+
+  /**
+   * Taille de page calculée depuis la hauteur disponible du tableau.
+   * On conserve la première ligne visible (ancre) pour ne pas changer de
+   * contexte quand la fenêtre est redimensionnée. L'ancre est mémorisée le
+   * temps d'une rafale de mesures (la hauteur peut être recalculée en
+   * plusieurs passes quand la pagination change de taille).
+   */
+  setPageSize(size: number): void {
+    const next = Math.max(1, Math.min(50, Math.floor(size) || 1));
+    const current = this.pageSize();
+    if (next === current) return;
+    if (this.resizeAnchorId === null) {
+      this.resizeAnchorId =
+        this.sorted()[(this.page() - 1) * current]?.id ?? null;
+    }
+    clearTimeout(this.resizeAnchorTimer);
+    this.resizeAnchorTimer = setTimeout(() => {
+      this.resizeAnchorId = null;
+    }, 400);
+    this.pageSize.set(next);
+    const anchorIndex = this.resizeAnchorId
+      ? this.sorted().findIndex((c) => c.id === this.resizeAnchorId)
+      : -1;
+    const index = anchorIndex >= 0 ? anchorIndex : (this.page() - 1) * current;
+    this.page.set(Math.min(this.totalPages(), Math.floor(index / next) + 1));
   }
 
   /** Valeur saisie via « + جديد » : utilisée telle quelle, jamais persistée en base. */

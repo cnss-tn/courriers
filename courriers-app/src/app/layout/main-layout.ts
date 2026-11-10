@@ -27,7 +27,7 @@ import { FooterComponent } from '../shared/components/footer/footer';
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h5v-6h4v6h5V9.5" /></svg>
       </button>
     }
-    <main class="container-fluid composed-main" dir="rtl">
+    <main class="container-fluid composed-main" [class.composed-main--fill]="onCourriers()" dir="rtl">
       <router-outlet></router-outlet>
     </main>
     <app-footer></app-footer>
@@ -54,6 +54,18 @@ export class MainLayoutComponent {
       map((e) => e.urlAfterRedirects === '/my-account'),
     ),
     { initialValue: this.router.url === '/my-account' },
+  );
+
+  /**
+   * Pages avec tableau : elles occupent exactement la hauteur du viewport
+   * (pas de scroll de page, lignes par page calculées dynamiquement).
+   */
+  protected readonly onCourriers = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => /^\/(private|public)(\?|$)/.test(e.urlAfterRedirects)),
+    ),
+    { initialValue: /^\/(private|public)(\?|$)/.test(this.router.url) },
   );
 
   /** Ouvre la page mon-compte. */
