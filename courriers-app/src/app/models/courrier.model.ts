@@ -54,6 +54,8 @@ export interface CourrierDraft {
 export const DEST_STATUS_IN_PROGRESS = 'قيد المعالجة';
 export const DEST_STATUS_DONE = 'تمت المعالجة';
 export const DEST_STATUS_OPTIONS = [DEST_STATUS_IN_PROGRESS, DEST_STATUS_DONE];
+/** Option de filtre « aucune des deux » : documents dont le champ est vide. */
+export const DEST_STATUS_NONE = '-';
 
 /** Indicateur visuel par valeur : points animés (en cours) ou ✅ (traité). */
 export const DEST_STATUS_INDICATORS: Record<string, 'dots' | 'check'> = {

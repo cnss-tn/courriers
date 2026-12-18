@@ -2,7 +2,7 @@ import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewCh
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { CourriersController } from '../../../controllers/courriers.controller';
-import { Courrier, CourrierDraft, DEST_STATUS_INDICATORS, DEST_STATUS_OPTIONS, formatNumero, destStatusIndicator } from '../../../models/courrier.model';
+import { Courrier, CourrierDraft, DEST_STATUS_INDICATORS, DEST_STATUS_NONE, DEST_STATUS_OPTIONS, formatNumero, destStatusIndicator } from '../../../models/courrier.model';
 import { ExportButtonsComponent } from '../../../shared/components/export-buttons/export-buttons';
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
@@ -59,6 +59,8 @@ export class CourriersListView implements OnInit, AfterViewInit, OnDestroy {
   /** Options/indicateurs du filtre et du formulaire de ce statut. */
   protected readonly destStatusOptions = DEST_STATUS_OPTIONS;
   protected readonly destStatusIndicators = DEST_STATUS_INDICATORS;
+  /** Filtre : les deux icônes + « - » (aucune des deux, champ vide). */
+  protected readonly destStatusFilterOptions = [...DEST_STATUS_OPTIONS, DEST_STATUS_NONE];
 
   /** Sonde invisible (même police que les toggles des filtres) pour mesurer les options. */
   @ViewChild('fitProbe') private fitProbe?: ElementRef<HTMLElement>;

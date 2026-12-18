@@ -10,6 +10,7 @@ import {
   CourrierDraft,
   CourrierValidationScope,
   DEST_STATUS_IN_PROGRESS,
+  DEST_STATUS_NONE,
   formatNumero,
   validateCourrierDraft,
 } from '../models/courrier.model';
@@ -181,7 +182,10 @@ export class CourriersController {
       if (this.fSource() && c.source !== this.fSource()) return false;
       if (this.fDestinataire() && c.destinataire !== this.fDestinataire()) return false;
       if (this.fReponse() && c.reponseRecue !== this.fReponse()) return false;
-      if (this.fDestStatus() && (c.statutDestinataire || '') !== this.fDestStatus()) return false;
+      if (this.fDestStatus()) {
+        const v = c.statutDestinataire || '';
+        if (this.fDestStatus() === DEST_STATUS_NONE ? v !== '' : v !== this.fDestStatus()) return false;
+      }
       if (this.fYear() && (c.dateArrivee || '').slice(0, 4) !== this.fYear()) return false;
       if (this.fMonthArrivee() && (c.dateArrivee || '').slice(5, 7) !== monthNum(this.fMonthArrivee())) return false;
       if (this.fStatus() && c.status !== this.fStatus()) return false;
