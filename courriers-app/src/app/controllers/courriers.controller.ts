@@ -9,6 +9,7 @@ import {
   Courrier,
   CourrierDraft,
   CourrierValidationScope,
+  DEST_STATUS_IN_PROGRESS,
   formatNumero,
   validateCourrierDraft,
 } from '../models/courrier.model';
@@ -21,10 +22,13 @@ import { UserType } from '../models/user.model';
 type CourrierSortKey =
   | 'seq' | 'dateArrivee' | 'source' | 'typePartie' | 'identitePartie'
   | 'objet' | 'destinataire' | 'dateReception' | 'ihalaIla' | 'reponseRecue'
-  | 'dateReponseRecue' | 'reponseFinale' | 'dateReponseFinale' | 'jihaReponse' | 'status';
+  | 'dateReponseRecue' | 'reponseFinale' | 'dateReponseFinale' | 'jihaReponse'
+  | 'statutDestinataire' | 'status';
 
 const SORT_GETTERS: Record<CourrierSortKey, (c: Courrier) => string | number> = {
-  seq: (c) => c.seq,
+  // Tri sur le الرقم affiché (« année-xxxxx ») : l'année prime sur la
+  // séquence, sinon les années se mélangeraient (seq annuel).
+  seq: (c) => formatNumero(c),
   dateArrivee: (c) => c.dateArrivee || '',
   source: (c) => c.source || '',
   typePartie: (c) => c.typePartie || '',
@@ -38,6 +42,7 @@ const SORT_GETTERS: Record<CourrierSortKey, (c: Courrier) => string | number> = 
   reponseFinale: (c) => c.reponseFinale || '',
   dateReponseFinale: (c) => c.dateReponseFinale || '',
   jihaReponse: (c) => c.jihaReponse || '',
+  statutDestinataire: (c) => c.statutDestinataire || '',
   status: (c) => c.status || '',
 };
 
@@ -98,6 +103,7 @@ export class CourriersController {
   readonly fSource = signal('');
   readonly fDestinataire = signal('');
   readonly fReponse = signal<'' | 'نعم' | 'لا'>('');
+  readonly fDestStatus = signal('');
   readonly fYear = signal('');
   readonly fMonthArrivee = signal('');
   readonly fMonthReception = signal('');
@@ -107,8 +113,13 @@ export class CourriersController {
   private resizeAnchorTimer?: ReturnType<typeof setTimeout>;
   /** Tri du registre (comme campagnes : clic = croissant, re-clic = inverse, retour page 1). */
   readonly sortKey = signal<CourrierSortKey>('seq');
-  readonly sortDir = signal<'asc' | 'desc'>('asc');
-  /** Colonnes triables : source unique des en-têtes du tableau (إجراءات exclu). */
+  /** Par défaut : الرقم décroissant (les plus récents en premier). */
+  readonly sortDir = signal<'asc' | 'desc'>('desc');
+  /**
+   * Colonnes affichées dans le tableau (ordre de lecture demandé).
+   * Les colonnes masquées à l'écran (réponses, رد نهائي, جهة الرد) restent
+   * exportées : voir exportHeaders/exportRows.
+   */
   readonly sortColumns: Array<{ key: CourrierSortKey; label: string }> = [
     { key: 'seq', label: 'الرقم' },
     { key: 'dateArrivee', label: 'تاريخ الوصول' },
@@ -116,14 +127,10 @@ export class CourriersController {
     { key: 'typePartie', label: 'نوع الطرف المعني' },
     { key: 'identitePartie', label: 'هوية الطرف المعني' },
     { key: 'objet', label: 'الموضوع' },
+    { key: 'ihalaIla', label: 'إحالة إلى' },
     { key: 'destinataire', label: 'الموجَّه إليه' },
     { key: 'dateReception', label: 'تاريخ الاستلام' },
-    { key: 'ihalaIla', label: 'إحالة إلى' },
-    { key: 'reponseRecue', label: 'الإجابة الواردة' },
-    { key: 'dateReponseRecue', label: 'تاريخ الإجابة الواردة' },
-    { key: 'reponseFinale', label: 'الرد النهائي' },
-    { key: 'dateReponseFinale', label: 'تاريخ الرد النهائي' },
-    { key: 'jihaReponse', label: 'جهة الرد النهائي' },
+    { key: 'statutDestinataire', label: 'حالة المراسلة لدى الموجه إليه' },
     { key: 'status', label: 'وضعية المراسلة' },
   ];
   /** Libellés des mois pour les dropdowns des filtres. */
@@ -139,7 +146,7 @@ export class CourriersController {
 
   // --- dérivés ---
   /** Vrai si le courrier est adressé à l'utilisateur connecté (matricule en tête). */
-  private isAddressedToMe(c: Courrier): boolean {
+  isAddressedToMe(c: Courrier): boolean {
     const u = this.auth.currentUser();
     const mat = String(u?.matricule ?? '').trim();
     if (!mat) return false;
@@ -174,6 +181,7 @@ export class CourriersController {
       if (this.fSource() && c.source !== this.fSource()) return false;
       if (this.fDestinataire() && c.destinataire !== this.fDestinataire()) return false;
       if (this.fReponse() && c.reponseRecue !== this.fReponse()) return false;
+      if (this.fDestStatus() && (c.statutDestinataire || '') !== this.fDestStatus()) return false;
       if (this.fYear() && (c.dateArrivee || '').slice(0, 4) !== this.fYear()) return false;
       if (this.fMonthArrivee() && (c.dateArrivee || '').slice(5, 7) !== monthNum(this.fMonthArrivee())) return false;
       if (this.fStatus() && c.status !== this.fStatus()) return false;
@@ -280,6 +288,7 @@ export class CourriersController {
     source?: string;
     destinataire?: string;
     reponse?: '' | 'نعم' | 'لا';
+    destStatus?: string;
     year?: string;
     monthArrivee?: string;
     monthReception?: string;
@@ -289,6 +298,7 @@ export class CourriersController {
     if (patch.source !== undefined) this.fSource.set(patch.source);
     if (patch.destinataire !== undefined) this.fDestinataire.set(patch.destinataire);
     if (patch.reponse !== undefined) this.fReponse.set(patch.reponse);
+    if (patch.destStatus !== undefined) this.fDestStatus.set(patch.destStatus);
     if (patch.year !== undefined) this.fYear.set(patch.year);
     if (patch.monthArrivee !== undefined) this.fMonthArrivee.set(patch.monthArrivee);
     if (patch.monthReception !== undefined) this.fMonthReception.set(patch.monthReception);
@@ -301,6 +311,7 @@ export class CourriersController {
     this.fSource.set('');
     this.fDestinataire.set('');
     this.fReponse.set('');
+    this.fDestStatus.set('');
     this.fYear.set('');
     this.fMonthArrivee.set('');
     this.fMonthReception.set('');
@@ -385,16 +396,25 @@ export class CourriersController {
       status: draft.status || 'في طور الانجاز',
     };
     const status = draft.status || 'في طور الانجاز';
-    const baseWithStatus = { ...base, status };
+    // Statut partagé : enregistré quel que soit le rôle. Un interne qui
+    // modifie une مراسلة la marque automatiquement « قيد المعالجة », sauf
+    // s'il a explicitement choisi une autre valeur dans le formulaire.
+    let statutDestinataire = (draft.statutDestinataire || '').trim();
+    if (this.isInternal() && editingId && !statutDestinataire) {
+      statutDestinataire = DEST_STATUS_IN_PROGRESS;
+    }
+    const shared = { status, statutDestinataire };
+    const baseWithStatus = { ...base, ...shared };
     try {
       if (editingId) {
-        const patch = this.isInternal() ? { ...response, status } : baseWithStatus;
+        const patch = this.isInternal() ? { ...response, ...shared } : baseWithStatus;
         await this.courriers.update(editingId, patch);
         this.lastSavedId.set(editingId);
       } else {
         const created = await this.courriers.create({
           ...baseWithStatus,
           ...response,
+          ...shared,
           createdBy: this.auth.currentUser()?.matricule || '',
         });
         this.lastSavedId.set(created.id ?? null);
@@ -423,15 +443,22 @@ export class CourriersController {
   }
 
   // --- exports (données brutes, le composant export-buttons s'occupe du format) ---
+  // L'export garde TOUTES les colonnes, y compris celles masquées à l'écran.
   exportHeaders(): string[] {
-    return this.sortColumns.map((c) => c.label);
+    return [
+      'الرقم', 'تاريخ الوصول', 'المصدر', 'نوع الطرف المعني', 'هوية الطرف المعني',
+      'الموضوع', 'الموجَّه إليه', 'تاريخ الاستلام', 'إحالة إلى', 'الإجابة الواردة',
+      'تاريخ الإجابة الواردة', 'الرد النهائي', 'تاريخ الرد النهائي', 'جهة الرد النهائي',
+      'حالة المراسلة لدى الموجه إليه', 'وضعية المراسلة',
+    ];
   }
 
   exportRows(): string[][] {
     return this.sorted().map((c) => [
       formatNumero(c), c.dateArrivee, c.source, c.typePartie, c.identitePartie, c.objet,
       c.destinataire, c.dateReception, c.ihalaIla, c.reponseRecue, c.dateReponseRecue,
-      c.reponseFinale, c.dateReponseFinale, c.jihaReponse, c.status || '',
+      c.reponseFinale, c.dateReponseFinale, c.jihaReponse, c.statutDestinataire || '',
+      c.status || '',
     ]);
   }
 }

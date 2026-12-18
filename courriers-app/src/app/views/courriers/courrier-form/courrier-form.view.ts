@@ -4,6 +4,8 @@ import { CourriersController } from '../../../controllers/courriers.controller';
 import {
   Courrier,
   CourrierDraft,
+  DEST_STATUS_INDICATORS,
+  DEST_STATUS_OPTIONS,
   blankCourrierDraft,
   courrierToDraft,
   validateCourrierDraft,
@@ -41,6 +43,9 @@ export class CourrierFormView implements OnInit, OnChanges {
   @ViewChild('alertBox') private alertBox?: ElementRef<HTMLElement>;
 
   readonly reponseOptions = ['لا', 'نعم'];
+  /** حالة المراسلة لدى الموجه إليه : libellés + indicateurs (points animés / ✅). */
+  readonly destStatusOptions = DEST_STATUS_OPTIONS;
+  readonly destStatusIndicators = DEST_STATUS_INDICATORS;
 
   get isEdit(): boolean {
     return !!this.courrier?.id;
@@ -54,6 +59,16 @@ export class CourrierFormView implements OnInit, OnChanges {
   /** Champs de réponse figés pour le secrétariat ou en consultation. */
   get responseDisabled(): boolean {
     return this.readOnly || this.ctrl.isSecretariat();
+  }
+
+  /**
+   * حالة المراسلة لدى الموجه إليه : modifiable par le secrétariat, et par
+   * un utilisateur interne uniquement pour les courriers qui lui sont adressés.
+   */
+  get destStatusDisabled(): boolean {
+    if (this.readOnly) return true;
+    if (this.ctrl.isSecretariat()) return false;
+    return !this.courrier || !this.ctrl.isAddressedToMe(this.courrier);
   }
 
   ngOnInit(): void {
@@ -78,6 +93,7 @@ export class CourrierFormView implements OnInit, OnChanges {
       dateReponseFinale: [d.dateReponseFinale],
       jihaReponse: [d.jihaReponse],
       status: [d.status || 'في طور الانجاز'],
+      statutDestinataire: [d.statutDestinataire || ''],
     });
     // Verrouille les champs hors périmètre du rôle (valeurs conservées via getRawValue).
     const locked = this.baseDisabled

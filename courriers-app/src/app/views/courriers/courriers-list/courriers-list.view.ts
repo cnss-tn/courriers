@@ -1,8 +1,8 @@
-import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { CourriersController } from '../../../controllers/courriers.controller';
-import { Courrier, CourrierDraft, formatNumero } from '../../../models/courrier.model';
+import { Courrier, CourrierDraft, DEST_STATUS_INDICATORS, DEST_STATUS_OPTIONS, formatNumero, destStatusIndicator } from '../../../models/courrier.model';
 import { ExportButtonsComponent } from '../../../shared/components/export-buttons/export-buttons';
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown';
 import { LoaderComponent } from '../../../shared/components/loader/loader';
@@ -54,6 +54,11 @@ export class CourriersListView implements OnInit, AfterViewInit, OnDestroy {
   readonly reponseOptions = ['نعم', 'لا'];
   /** Formatter du الرقم : « année-xxxxx » (année du تاريخ الوصول + seq annuel). */
   protected readonly fmtSeq = formatNumero;
+  /** Indicateur du statut « chez le destinataire » (points animés / ✅). */
+  protected readonly destIndicator = destStatusIndicator;
+  /** Options/indicateurs du filtre et du formulaire de ce statut. */
+  protected readonly destStatusOptions = DEST_STATUS_OPTIONS;
+  protected readonly destStatusIndicators = DEST_STATUS_INDICATORS;
 
   /** Sonde invisible (même police que les toggles des filtres) pour mesurer les options. */
   @ViewChild('fitProbe') private fitProbe?: ElementRef<HTMLElement>;
@@ -68,6 +73,12 @@ export class CourriersListView implements OnInit, AfterViewInit, OnDestroy {
   private resizeObserver?: ResizeObserver;
   private measureTimer?: ReturnType<typeof setTimeout>;
   private readonly onWindowResize = () => this.scheduleMeasure();
+
+  /** Recale les colonnes figées dès que le contenu du tableau change. */
+  private readonly stickySync = effect(() => {
+    this.ctrl.slice();
+    this.scheduleMeasure();
+  });
 
   onTableScroll(e: Event): void {
     const el = e.target as HTMLElement;
@@ -90,6 +101,7 @@ export class CourriersListView implements OnInit, AfterViewInit, OnDestroy {
   private measureRows(): void {
     const wrap = this.tableScroll?.nativeElement;
     if (!wrap || this.ctrl.loading()) return;
+    this.syncStickyOffsets();
     const thead = wrap.querySelector('thead');
     const row = wrap.querySelector('tbody tr.courrier-row');
     if (!thead || !row) return;
@@ -114,6 +126,22 @@ export class CourriersListView implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /**
+   * Largeurs réelles des colonnes figées (إجراءات، وضعية المراسلة) :
+   * les décalages `inset-inline-end` des colonnes collantes en dépendent.
+   */
+  private syncStickyOffsets(): void {
+    const wrap = this.tableScroll?.nativeElement;
+    if (!wrap) return;
+    const action = wrap.querySelector<HTMLElement>('thead th.action-cell');
+    const status = wrap.querySelector<HTMLElement>('thead th.col-status');
+    if (!action || !status) return;
+    // Valeurs exactes (pas d'arrondi) : un arrondi laisse un liseré
+    // sous-pixel entre les colonnes figées, par lequel on voit le contenu.
+    wrap.style.setProperty('--w-action', `${action.getBoundingClientRect().width}px`);
+    wrap.style.setProperty('--w-status', `${status.getBoundingClientRect().width}px`);
+  }
+
+  /**
    * Largeur du filtre = plus longue option mesurée + chrome
    * (paddings toggle, chevron, ✕, espacements, marge).
    * `withCode` : les options affichent un badge code (مصدر).
@@ -125,6 +153,10 @@ export class CourriersListView implements OnInit, AfterViewInit, OnDestroy {
   private readonly widthCache = new Map<string, number>();
 
   filterWidth(opts: string[], withCode = false, max = 0): string {
+    // Liste de référence pas encore chargée : on prend directement le plafond.
+    // Sinon la largeur (estimée sur « الكل ») grandirait visiblement quand les
+    // options arrivent de Firestore, après le premier rendu.
+    if (!opts.length && max) return `${max}px`;
     const key = `${withCode ? 1 : 0}|${max}|${opts.join('\u241f')}`;
     let text = this.widthCache.get(key);
     if (text === undefined) {

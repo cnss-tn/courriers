@@ -27,6 +27,13 @@ export class DropdownComponent {
   @Input() widePanel = false;
   /** Affiche le champ de recherche en haut de la liste (caché pour les filtres courts). */
   @Input() searchable = true;
+  /**
+   * Indicateur visuel par option : 'dots' (trois points animés = en cours)
+   * ou 'check' (✅ = terminé). Ex. { 'قيد المعالجة': 'dots', 'تمت المعالجة': 'check' }.
+   */
+  @Input() indicators: Record<string, 'dots' | 'check'> = {};
+  /** N'affiche que l'indicateur (sans le libellé de l'option). */
+  @Input() iconOnly = false;
   @Output() valueChange = new EventEmitter<string>();
 
   private host = inject(ElementRef);

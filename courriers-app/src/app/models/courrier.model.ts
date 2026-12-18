@@ -24,6 +24,8 @@ export interface Courrier {
   dateReponseFinale: string;
   jihaReponse: string;
   status?: string; // وضعية المراسلة
+  /** حالة المراسلة لدى الموجه إليه ('' | 'قيد المعالجة' | 'تمت المعالجة'). */
+  statutDestinataire?: string;
   createdAt?: number;
   createdBy?: string;
   updatedAt?: number;
@@ -45,6 +47,23 @@ export interface CourrierDraft {
   dateReponseFinale: string;
   jihaReponse: string;
   status?: string;
+  statutDestinataire?: string;
+}
+
+/** Valeurs du champ « حالة المراسلة لدى الموجه إليه ». */
+export const DEST_STATUS_IN_PROGRESS = 'قيد المعالجة';
+export const DEST_STATUS_DONE = 'تمت المعالجة';
+export const DEST_STATUS_OPTIONS = [DEST_STATUS_IN_PROGRESS, DEST_STATUS_DONE];
+
+/** Indicateur visuel par valeur : points animés (en cours) ou ✅ (traité). */
+export const DEST_STATUS_INDICATORS: Record<string, 'dots' | 'check'> = {
+  [DEST_STATUS_IN_PROGRESS]: 'dots',
+  [DEST_STATUS_DONE]: 'check',
+};
+
+/** Indicateur d'une valeur du champ ('' si aucune valeur connue). */
+export function destStatusIndicator(v: string | undefined | null): 'dots' | 'check' | '' {
+  return DEST_STATUS_INDICATORS[String(v ?? '')] ?? '';
 }
 
 export const ARCHIVE_DESTINATAIRE = 'الأرشيف';
@@ -65,6 +84,7 @@ export function blankCourrierDraft(today: string): CourrierDraft {
     dateReponseFinale: '',
     jihaReponse: '',
     status: 'في طور الانجاز',
+    statutDestinataire: '',
   };
 }
 
@@ -84,6 +104,7 @@ export function courrierToDraft(c: Courrier): CourrierDraft {
     dateReponseFinale: c.dateReponseFinale,
     jihaReponse: c.jihaReponse,
     status: c.status || 'في طور الانجاز',
+    statutDestinataire: c.statutDestinataire || '',
   };
 }
 

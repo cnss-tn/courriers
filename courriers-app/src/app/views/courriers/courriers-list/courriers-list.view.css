@@ -3,18 +3,34 @@
    .courriers-scroll prenne tout l'espace restant, sans dépasser le viewport. */
 :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 :host > .row.composed-bento { flex: 1 1 auto; min-height: 0; min-width: 0; }
-:host > .row.composed-bento > .col-12 { display: flex; min-height: 0; min-width: 0; }
+:host > .row.composed-bento > .col-12 { display: flex; min-height: 0; min-width: 0; height: 100%; }
 .courriers-card { display: flex; flex-direction: column; min-width: 0; }
 .courriers-card > .card-composed-body { flex: 1 1 auto; min-height: 0; }
 
-.courriers-scroll { flex: 1 1 auto; min-height: 0; overflow-x: auto; overflow-y: hidden; }
+/* Zone du tableau : le message « قائمة فارغة » est centré dans la zone
+   visible (l'enveloppe ne défile pas ; seul le tableau défile en largeur). */
+.courriers-table-host { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+.courriers-scroll { flex: 1 1 auto; width: 100%; min-width: 0; min-height: 0; overflow-x: auto; overflow-y: hidden; }
+.empty-state-overlay {
+  position: absolute; inset: 0; z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none; font-size: 0.85rem; font-weight: 500;
+}
 /* En-tête collant (nécessaire dès que le tableau défile en interne) */
 .courriers-scroll thead th { position: sticky; top: 0; z-index: 2; }
 .courriers-scroll table { min-width: 1740px; font-size: 0.75rem; }
+/* Bordures séparées : chaque cellule possède sa bordure et son fond couvre
+   tout son border-box. En modèle « collapse », la moitié de la bordure est
+   peinte au-dessus de la cellule voisine : le texte qui défile dessous
+   transparaissait à travers les colonnes figées. */
+.courriers-scroll table { border-collapse: separate; border-spacing: 0; }
 .courriers-scroll thead th { padding: 0.4rem 0.35rem; white-space: nowrap; }
 /* Tri façon campagnes : en-têtes cliquables + flèche ▼/▲ */
 .sort-trigger { cursor: pointer; user-select: none; }
 .sort-trigger:hover { color: var(--cp-accent); }
+/* Icône d'en-tête (user-clock de حالة المراسلة لدى الموجه إليه) : gris-bleu muted */
+.th-icon { width: 1.15rem; height: 0.95rem; vertical-align: middle; color: #54707a; }
+.filter-icon { width: 1.05rem; height: 0.85rem; }
 .sort-indicator { color: var(--cp-accent); font-size: 0.62rem; margin-inline-start: 0.2rem; }
 /* Modern dividers : filet accent sous l'en-tête + séparateurs fins entre colonnes */
 .courriers-scroll thead th { border-bottom: 2px solid var(--cp-accent) !important; }
@@ -39,33 +55,59 @@
 }
 .courriers-scroll tbody td { padding: 0.4rem 0.35rem; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .courriers-scroll .badge { font-size: 0.66rem; white-space: nowrap; }
-/* Colonne إجراءات figée côté gauche (inline-end en RTL) : toujours visible sans défilement horizontal */
+/* Colonnes figées côté gauche (inline-end en RTL), dans l'ordre visuel :
+   إجراءات ثم وضعية المراسلة ثم حالة المراسلة لدى الموجه إليه.
+   Les décalages utilisent les largeurs mesurées en JS (--w-action, --w-status). */
+.courriers-scroll th.action-cell,
+.courriers-scroll tbody td.action-cell,
+.courriers-scroll th.col-status,
+.courriers-scroll tbody td.col-status,
+.courriers-scroll th.col-dest-status,
+.courriers-scroll tbody td.col-dest-status {
+  position: sticky;
+  background-color: #fbfdfe;
+  background-clip: border-box;
+}
 .courriers-scroll th.action-cell,
 .courriers-scroll tbody td.action-cell {
-  position: sticky; inset-inline-end: 0;
-  background-color: #fbfdfe;
+  inset-inline-end: 0;
   /* `visible` indispensable : sinon Chrome clippe l'ombre portée des cellules (overflow des td).
      Sélecteur volontairement plus spécifique que `tbody td` (scoping Angular ajoute des [_ngcontent]). */
   overflow: visible;
 }
-/* Ombre extérieure côté droit (frontière avec les colonnes qui défilent) */
-.courriers-scroll th.action-cell::after,
-.courriers-scroll tbody td.action-cell::after {
+.courriers-scroll th.col-status,
+.courriers-scroll tbody td.col-status { inset-inline-end: var(--w-action, 90px); }
+.courriers-scroll th.col-dest-status,
+.courriers-scroll tbody td.col-dest-status {
+  inset-inline-end: calc(var(--w-action, 90px) + var(--w-status, 100px));
+  overflow: visible;
+}
+/* Ombre extérieure côté droit (frontière de la zone figée avec les colonnes qui défilent) */
+.courriers-scroll th.col-dest-status::after,
+.courriers-scroll tbody td.col-dest-status::after {
   content: ''; position: absolute; top: 0; bottom: 0; right: -12px; width: 12px;
   background: linear-gradient(to right, rgba(11, 90, 110, 0.22), rgba(11, 90, 110, 0));
   pointer-events: none;
 }
-.courriers-scroll thead th.action-cell {
+.courriers-scroll thead th.action-cell,
+.courriers-scroll thead th.col-status,
+.courriers-scroll thead th.col-dest-status {
   z-index: 3;
   background: linear-gradient(180deg, #eafafd, #d2f0f7) !important;
 }
-.courriers-scroll tbody td.action-cell { z-index: 1; }
-.courriers-scroll tbody tr:hover td.action-cell { background-color: #eef8fb; }
+.courriers-scroll tbody td.action-cell,
+.courriers-scroll tbody td.col-status,
+.courriers-scroll tbody td.col-dest-status { z-index: 1; }
+.courriers-scroll tbody tr:hover td.action-cell,
+.courriers-scroll tbody tr:hover td.col-status,
+.courriers-scroll tbody tr:hover td.col-dest-status { background-color: #eef8fb; }
 /* Fin du défilement horizontal : plus rien de caché derrière → ombre retirée */
-.courriers-scroll.at-end th.action-cell::after,
-.courriers-scroll.at-end tbody td.action-cell::after { display: none; }
+.courriers-scroll.at-end th.col-dest-status::after,
+.courriers-scroll.at-end tbody td.col-dest-status::after { display: none; }
 /* Tiret des champs vides : taille/graisse uniformes dans tout le tableau */
 .empty-dash { font-size: 0.75rem; font-weight: 400; }
+/* Cellule du statut destinataire : icône seule, sans marge parasite */
+.courriers-scroll td.col-dest-status .dots-anim { margin-inline-end: 0; }
 .seq-cell {
   font-weight: 500;
   background: linear-gradient(135deg, #048f40 0%, #93d89a 100%);
@@ -89,6 +131,12 @@
 /* Filtres : dropdown + ✕ unique à gauche (à gauche en RTL) */
 .filter-dd-row { display: flex; align-items: center; gap: 0.4rem; }
 .filter-dd-row app-dropdown { flex: 1 1 auto; min-width: 0; }
+/* Filtre حالة المراسلة لدى الموجه إليه : le champ garde 4em de large pour
+   afficher la valeur choisie, et le ✕ occupe sa propre place dans le filtre
+   (sinon il déborde derrière le filtre suivant). Largeur auto = 4em sans
+   sélection, 4em + ✕ avec sélection. */
+.results-filter-dest-status { flex: 0 0 auto; }
+.results-filter-dest-status .filter-dd-row app-dropdown { min-width: 4em; }
 /* Pastilles bleues séparatrices dans le libellé du champ بحث */
 .lbl-dot {
   display: inline-block; width: 0.35rem; height: 0.35rem; border-radius: 50%;

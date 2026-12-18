@@ -166,10 +166,33 @@ app-root { display: flex; flex-direction: column; min-height: 100vh; }
 .badge-blue { background-color: #3498db !important; color: #fff !important; }
 .badge-green { background-color: #2ecc71 !important; color: #fff !important; }
 .badge-orange { background-color: #f39c12 !important; color: #fff !important; }
+/* Trois points animés : indicateur « en cours / chargement » (statut destinataire) */
+.dots-anim { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; margin-inline-end: 0.3rem; }
+.dots-anim i {
+  width: 4px; height: 4px; border-radius: 50%; background: rgb(255 116 3);
+  animation: dots-bounce 1.2s infinite ease-in-out;
+}
+.dots-anim i:nth-child(2) { animation-delay: 0.15s; }
+.dots-anim i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes dots-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dots-anim i { animation: none; opacity: 1; }
+}
 .results-filters-shell { display: flex; gap: 1rem; align-items: flex-end; justify-content: space-between; padding-bottom: 0.35rem; flex-wrap: wrap; }
-.results-filters-shell .form-label { text-align: center; }
-.results-filters-row { display: flex; gap: 0.8rem; column-gap: 1rem; flex-wrap: wrap; align-items: flex-end; }
+.results-filters-shell .form-label { display: block; text-align: center; }
+.results-filters-row { display: flex; gap: 0.6rem; column-gap: 0.7rem; flex-wrap: wrap; align-items: flex-end; }
 .results-filter-actions { display: flex; align-items: flex-end; }
+/* Bouton إلغاء des filtres : même gabarit compact que Excel/PDF */
+.results-filter-actions .btn {
+  height: 26px;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.72rem;
+  line-height: 1;
+  display: inline-flex; align-items: center;
+}
 .results-filters .form-label { font-size: 0.64rem; font-weight: 700; color: var(--cp-muted); }
 .results-filter-compact { max-width: 280px; min-width: 180px; flex: 1 1 180px; }
 .results-filter-compact--search { max-width: 200px; min-width: 140px; flex: 1 1 150px; }
@@ -192,8 +215,14 @@ app-root { display: flex; flex-direction: column; min-height: 100vh; }
   overflow: visible;
   text-overflow: clip;
 }
-.results-export-toolbar { display: flex; justify-content: flex-end; gap: 0.4rem; margin-inline-start: 0; }
-.results-export-toolbar .btn { height: 32px; display: inline-flex; align-items: center; }
+.results-export-toolbar { display: flex; justify-content: flex-end; gap: 0.3rem; margin-inline-start: 0; }
+.results-export-toolbar .btn {
+  height: 26px;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.72rem;
+  line-height: 1;
+  display: inline-flex; align-items: center;
+}
 
 /* Pagination */
 .programmes-pagination { display: flex; flex-direction: column; align-items: center; margin-top: 0.5rem; }

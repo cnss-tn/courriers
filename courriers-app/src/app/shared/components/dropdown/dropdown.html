@@ -7,7 +7,16 @@
     [attr.aria-required]="required || null"
   >
     <span class="dd-chevron" aria-hidden="true"></span>
-    <span class="dd-toggle-text" [class.dd-placeholder]="!value">{{ value || placeholder }}</span>
+    <span class="dd-toggle-text" [class.dd-placeholder]="!value">
+      @if (value && indicators[value] === 'dots') {
+        <span class="dots-anim" aria-hidden="true"><i></i><i></i><i></i></span>
+      } @else if (value && indicators[value] === 'check') {
+        <span aria-hidden="true">✅</span>
+      }
+      @if (!iconOnly || !value || !indicators[value]) {
+        {{ value || placeholder }}
+      }
+    </span>
   </button>
   @if (open()) {
     <div class="dd-panel" [class.dd-panel--wide]="widePanel">
@@ -33,7 +42,16 @@
             [class.dd-selected]="o === value"
             [class.dd-special]="!!specialLast && o === specialLast"
             (click)="choose(o)"
-          ><span class="dd-text">{{ o }}</span>@if (meta[o]) {
+          ><span class="dd-text">
+            @if (indicators[o] === 'dots') {
+              <span class="dots-anim" aria-hidden="true"><i></i><i></i><i></i></span>
+            } @else if (indicators[o] === 'check') {
+              <span aria-hidden="true">✅</span>
+            }
+            @if (!iconOnly || !indicators[o]) {
+              {{ o }}
+            }
+          </span>@if (meta[o]) {
             <span class="dd-code" dir="ltr">{{ meta[o] }}</span>
           }</div>
         }

@@ -42,14 +42,14 @@
                     @if (ctrl.fDestinataire()) { <button type="button" class="single-clear-x" (click)="ctrl.setFilter({ destinataire: '' })" title="مسح">✕</button> }
                   </div>
                 </div>
-                <div class="results-filter-compact results-filter-autofit" [style.width]="filterWidth(reponseOptions)">
+                <div class="results-filter-compact results-filter-autofit" [style.width]="filterWidth(reponseOptions, false, 64)">
                   <label class="form-label mb-1">الإجابة الواردة</label>
                   <div class="filter-dd-row">
                     <app-dropdown [options]="reponseOptions" [value]="ctrl.fReponse()" placeholder="الكل" [searchable]="false" (valueChange)="ctrl.setFilter({ reponse: $any($event) })"></app-dropdown>
                     @if (ctrl.fReponse()) { <button type="button" class="single-clear-x" (click)="ctrl.setFilter({ reponse: '' })" title="مسح">✕</button> }
                   </div>
                 </div>
-                <div class="results-filter-compact results-filter-autofit" [style.width]="filterWidth(ctrl.years(), false, 85)">
+                <div class="results-filter-compact results-filter-autofit" [style.width]="filterWidth(ctrl.years(), false, 66)">
                   <label class="form-label mb-1">السنة</label>
                   <div class="filter-dd-row">
                     <app-dropdown [options]="ctrl.years()" [value]="ctrl.fYear()" placeholder="الكل" [searchable]="false" (valueChange)="ctrl.setFilter({ year: $event })"></app-dropdown>
@@ -70,7 +70,16 @@
                     @if (ctrl.fMonthReception()) { <button type="button" class="single-clear-x" (click)="ctrl.setFilter({ monthReception: '' })" title="مسح">✕</button> }
                   </div>
                 </div>
-                <div class="results-filter-compact results-filter-autofit" [style.width]="'100px'">
+                <div class="results-filter-compact results-filter-autofit results-filter-dest-status">
+                  <label class="form-label mb-1" title="حالة المراسلة لدى الموجه إليه" aria-label="حالة المراسلة لدى الموجه إليه">
+                    <svg class="th-icon filter-icon" viewBox="0 0 640 512" fill="currentColor" role="img" aria-hidden="true"><path d="M224 0a128 128 0 1 1 0 256A128 128 0 1 1 224 0zM178.3 304l91.4 0c20.6 0 40.4 3.5 58.8 9.9C323 331 320 349.1 320 368c0 59.5 29.5 112.1 74.8 144L29.7 512C13.3 512 0 498.7 0 482.3C0 383.8 79.8 304 178.3 304zM352 368a144 144 0 1 1 288 0 144 144 0 1 1 -288 0zm144-80c-8.8 0-16 7.2-16 16l0 64c0 8.8 7.2 16 16 16l48 0c8.8 0 16-7.2 16-16s-7.2-16-16-16l-32 0 0-48c0-8.8-7.2-16-16-16z"/></svg>
+                  </label>
+                  <div class="filter-dd-row">
+                    <app-dropdown [options]="destStatusOptions" [indicators]="destStatusIndicators" [iconOnly]="true" [value]="ctrl.fDestStatus()" placeholder="الكل" [searchable]="false" (valueChange)="ctrl.setFilter({ destStatus: $event })"></app-dropdown>
+                    @if (ctrl.fDestStatus()) { <button type="button" class="single-clear-x" (click)="ctrl.setFilter({ destStatus: '' })" title="مسح">✕</button> }
+                  </div>
+                </div>
+                <div class="results-filter-compact results-filter-autofit" [style.width]="'80px'">
                   <label class="form-label mb-1">وضعية المراسلة</label>
                   <div class="filter-dd-row">
                     <app-dropdown [options]="['في طور الانجاز', 'منتهية', 'للحفظ']" [value]="ctrl.fStatus()" placeholder="الكل" [searchable]="false" (valueChange)="ctrl.setFilter({ status: $event })"></app-dropdown>
@@ -91,6 +100,7 @@
           </div>
         </section>
 
+        <div class="courriers-table-host">
         <div #tableScroll class="table-responsive composed-table-wrap flex-grow-1 courriers-scroll" [class.at-end]="tableAtEnd()" (scroll)="onTableScroll($event)">
           @if (ctrl.listsError()) {
             <div class="text-center small text-muted py-1">⚠ {{ ctrl.listsError() }}</div>
@@ -104,15 +114,22 @@
               <thead>
                 <tr>
                   @for (col of ctrl.sortColumns; track col.key) {
-                    <th class="sort-trigger" (click)="ctrl.toggleSort(col.key)">{{ col.label }} <span class="sort-indicator">{{ ctrl.sortIcon(col.key) }}</span></th>
+                    <th class="sort-trigger"
+                        [class.col-status]="col.key === 'status'"
+                        [class.col-dest-status]="col.key === 'statutDestinataire'"
+                        (click)="ctrl.toggleSort(col.key)">
+                      @if (col.key === 'statutDestinataire') {
+                        <svg class="th-icon" viewBox="0 0 640 512" fill="currentColor" role="img" [attr.aria-label]="col.label" [attr.title]="col.label"><path d="M224 0a128 128 0 1 1 0 256A128 128 0 1 1 224 0zM178.3 304l91.4 0c20.6 0 40.4 3.5 58.8 9.9C323 331 320 349.1 320 368c0 59.5 29.5 112.1 74.8 144L29.7 512C13.3 512 0 498.7 0 482.3C0 383.8 79.8 304 178.3 304zM352 368a144 144 0 1 1 288 0 144 144 0 1 1 -288 0zm144-80c-8.8 0-16 7.2-16 16l0 64c0 8.8 7.2 16 16 16l48 0c8.8 0 16-7.2 16-16s-7.2-16-16-16l-32 0 0-48c0-8.8-7.2-16-16-16z"/></svg>
+                      } @else {
+                        {{ col.label }}
+                      }
+                      <span class="sort-indicator">{{ ctrl.sortIcon(col.key) }}</span>
+                    </th>
                   }
                   <th class="action-cell">إجراءات</th>
                 </tr>
               </thead>
               <tbody>
-                @if (!ctrl.slice().length) {
-                  <tr><td colspan="16" class="text-center text-muted">قائمة فارغة</td></tr>
-                }
                 @for (c of ctrl.slice(); track c.id) {
                   <tr class="courrier-row" [attr.data-id]="c.id">
                     <td class="seq-cell" dir="ltr">{{ fmtSeq(c) }}</td>
@@ -121,23 +138,23 @@
                     <td>{{ c.typePartie }}</td>
                     <td class="text-truncate-cell">{{ c.identitePartie }}</td>
                     <td class="text-truncate-cell text-truncate-cell--wide">{{ c.objet }}</td>
+                    <td>@if (c.ihalaIla) { {{ c.ihalaIla }} } @else { <span class="empty-dash">-</span> }</td>
                     <td>
                       <span class="badge" [class.badge-archive]="c.destinataire === 'الأرشيف'" [class.badge-dest]="c.destinataire !== 'الأرشيف'">{{ c.destinataire }}</span>
                     </td>
                     <td dir="ltr" class="text-nowrap"><small>{{ c.dateReception }}</small></td>
-                    <td>@if (c.ihalaIla) { {{ c.ihalaIla }} } @else { <span class="empty-dash">-</span> }</td>
-                    <td>
-                      @if (c.reponseRecue) {
-                        <span class="badge" [class.badge-yes]="c.reponseRecue === 'نعم'" [class.badge-no]="c.reponseRecue !== 'نعم'">{{ c.reponseRecue }}</span>
-                      } @else {
-                        <span class="empty-dash">-</span>
-                      }
+                    <td class="col-dest-status">
+                      @if (c.statutDestinataire) {
+                        @if (destIndicator(c.statutDestinataire) === 'dots') {
+                          <span class="dots-anim" [attr.aria-label]="c.statutDestinataire" [attr.title]="c.statutDestinataire"><i></i><i></i><i></i></span>
+                        } @else if (destIndicator(c.statutDestinataire) === 'check') {
+                          <span [attr.title]="c.statutDestinataire">✅</span>
+                        } @else {
+                          {{ c.statutDestinataire }}
+                        }
+                      } @else { <span class="empty-dash">-</span> }
                     </td>
-                    <td dir="ltr" class="text-nowrap">@if (c.dateReponseRecue) { <small>{{ c.dateReponseRecue }}</small> } @else { <span class="empty-dash">-</span> }</td>
-                    <td class="text-truncate-cell text-truncate-cell--wide">@if (c.reponseFinale) { {{ c.reponseFinale }} } @else { <span class="empty-dash">-</span> }</td>
-                    <td dir="ltr" class="text-nowrap">@if (c.dateReponseFinale) { <small>{{ c.dateReponseFinale }}</small> } @else { <span class="empty-dash">-</span> }</td>
-                    <td>@if (c.jihaReponse) { {{ c.jihaReponse }} } @else { <span class="empty-dash">-</span> }</td>
-                    <td>@if (c.status) {
+                    <td class="col-status">@if (c.status) {
                         <span class="badge" [class.badge-blue]="c.status === 'في طور الانجاز'" [class.badge-green]="c.status === 'منتهية'" [class.badge-orange]="c.status === 'للحفظ'">{{ c.status }}</span>
                       } @else { <span class="empty-dash">-</span> }</td>
                     <td class="action-cell" (click)="$event.stopPropagation()">
@@ -156,6 +173,10 @@
                 }
               </tbody>
             </table>
+          }
+        </div>
+          @if (!ctrl.loading() && !ctrl.error() && !ctrl.slice().length) {
+            <div class="empty-state-overlay text-muted">قائمة فارغة</div>
           }
         </div>
 

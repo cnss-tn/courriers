@@ -109,6 +109,18 @@
 
       <div style="border-top: 1px solid #e9ecef; margin: 1rem 0;"></div>
 
+      <div class="mb-2">
+        <label class="form-label">حالة المراسلة لدى الموجه إليه</label>
+        <app-dropdown
+          [options]="destStatusOptions"
+          [indicators]="destStatusIndicators"
+          [value]="form.controls['statutDestinataire'].value"
+          [disabled]="destStatusDisabled"
+          [searchable]="false"
+          (valueChange)="form.patchValue({ statutDestinataire: $event })"
+        ></app-dropdown>
+      </div>
+
       @if (isEdit) {
         <div class="mb-2">
           <label class="form-label">وضعية المراسلة</label>
