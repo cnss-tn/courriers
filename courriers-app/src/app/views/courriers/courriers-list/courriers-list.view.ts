@@ -291,13 +291,10 @@ export class CourriersListView implements OnInit, AfterViewInit, OnDestroy {
   /** Affiche la page contenant le courrier `id`, fait défiler jusqu'à sa ligne et la met en évidence. */
   private focusSavedCourrier(id: string | null): void {
     if (!id) return;
-    let index = this.ctrl.sorted().findIndex((c) => c.id === id);
-    if (index < 0) {
-      // Masqué par un filtre actif : on les efface pour pouvoir le montrer.
-      this.ctrl.resetFilters();
-      index = this.ctrl.sorted().findIndex((c) => c.id === id);
-    }
-    if (index < 0) return; // hors périmètre du rôle
+    const index = this.ctrl.sorted().findIndex((c) => c.id === id);
+    // Ligne sortie du filtre après modification : on garde les filtres actifs
+    // (l'utilisateur les a choisis ; les effacer l'obligerait à les refaire).
+    if (index < 0) return;
     this.ctrl.goTo(Math.floor(index / this.ctrl.pageSize()) + 1);
     // Laisse le temps à la page de se rendre avant de cibler la ligne.
     setTimeout(() => this.revealRow(id), 80);

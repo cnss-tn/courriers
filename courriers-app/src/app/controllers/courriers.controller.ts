@@ -438,8 +438,7 @@ export class CourriersController {
     try {
       await this.courriers.remove(c.id);
       await this.reload(true);
-      // Après suppression : réinitialise les filtres pour afficher les courriers restants.
-      this.resetFilters();
+      // Filtres conservés : l'utilisateur reste dans le contexte qu'il a choisi.
       return null;
     } catch {
       return 'تعذر حذف المراسلة';
