@@ -1,4 +1,5 @@
-import { Component, ElementRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CourriersController } from '../../../controllers/courriers.controller';
 import {
@@ -36,10 +37,15 @@ export class CourrierFormView implements OnInit, OnChanges {
 
   private fb = inject(FormBuilder);
   protected ctrl = inject(CourriersController);
+  private destroyRef = inject(DestroyRef);
 
   form!: FormGroup;
   clientError = signal('');
   saving = signal(false);
+  /** Valeur initiale sérialisée : le bouton d'enregistrement n'est actif que si elle change. */
+  private initialSnapshot = '';
+  /** Vrai si au moins un champ diffère des valeurs initiales. */
+  readonly changed = signal(false);
   @ViewChild('alertBox') private alertBox?: ElementRef<HTMLElement>;
 
   readonly reponseOptions = ['لا', 'نعم'];
@@ -62,13 +68,46 @@ export class CourrierFormView implements OnInit, OnChanges {
   }
 
   /**
-   * حالة المراسلة لدى الموجه إليه : modifiable par le secrétariat, et par
-   * un utilisateur interne uniquement pour les courriers qui lui sont adressés.
+   * حالة المراسلة لدى الموجه إليه : réservé aux utilisateurs internes,
+   * et uniquement pour les courriers qui leur sont adressés.
    */
   get destStatusDisabled(): boolean {
     if (this.readOnly) return true;
-    if (this.ctrl.isSecretariat()) return false;
+    if (!this.ctrl.isInternal()) return true;
     return !this.courrier || !this.ctrl.isAddressedToMe(this.courrier);
+  }
+
+  /**
+   * Interne : une fois la مراسلة « منتهية » ou « للحفظ »
+   * (وضعية المراسلة), le bloc réponse est verrouillé (champs désactivés).
+   */
+  get responseLocked(): boolean {
+    return this.ctrl.isInternal() && this.isResponseLockedStatus(this.form?.get('status')?.value);
+  }
+
+  /** وضعية المراسلة qui verrouille le bloc réponse pour un interne. */
+  private isResponseLockedStatus(status: unknown): boolean {
+    return status === 'منتهية' || status === 'للحفظ';
+  }
+
+  /** Applique/retire le verrou du bloc réponse sur les contrôles. */
+  private applyEndedLock(): void {
+    if (!this.ctrl.isInternal() || this.readOnly) return;
+    const locked = this.isResponseLockedStatus(this.form.get('status')?.value);
+    const keys = [
+      'reponseRecue',
+      'dateReponseRecue',
+      'reponseFinale',
+      'dateReponseFinale',
+      'jihaReponse',
+      'statutDestinataire',
+    ];
+    for (const key of keys) {
+      const c = this.form.get(key);
+      if (!c) continue;
+      if (locked) c.disable({ emitEvent: false });
+      else c.enable({ emitEvent: false });
+    }
   }
 
   ngOnInit(): void {
@@ -102,6 +141,18 @@ export class CourrierFormView implements OnInit, OnChanges {
     for (const key of locked) this.form.get(key)?.disable({ emitEvent: false });
     // Consultation : aucune saisie possible, tous les contrôles désactivés.
     if (this.readOnly) this.form.disable({ emitEvent: false });
+    // Interne : verrou du bloc réponse si وضعية المراسلة = منتهية.
+    this.applyEndedLock();
+    this.form
+      .get('status')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.applyEndedLock());
+    // Bouton d'enregistrement : actif seulement si une valeur diffère de l'initiale
+    // (revenir aux valeurs de départ le désactive de nouveau).
+    this.initialSnapshot = JSON.stringify(this.form.getRawValue());
+    this.form.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.updateChanged());
     void this.ctrl.loadFormLists();
   }
 
@@ -136,6 +187,11 @@ export class CourrierFormView implements OnInit, OnChanges {
     const v = String(value ?? '');
     this.form.patchValue({ reponseRecue: v });
     if (v !== 'نعم') this.form.patchValue({ dateReponseRecue: '' });
+  }
+
+  /** Compare la valeur courante (y compris champs désactivés) au snapshot initial. */
+  private updateChanged(): void {
+    this.changed.set(JSON.stringify(this.form.getRawValue()) !== this.initialSnapshot);
   }
 
   submit(): void {

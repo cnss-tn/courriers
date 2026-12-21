@@ -12,6 +12,12 @@
   color: var(--cp-muted);
   margin-bottom: 0.2rem;
 }
+/* Icône du champ حالة المراسلة لدى الموجه إليه, avant le libellé */
+.cx-form .form-label .field-icon {
+  width: 1.15rem; height: 0.95rem;
+  vertical-align: middle;
+  margin-inline-end: 0.35rem;
+}
 .cx-form .form-control-sm {
   font-size: 0.75rem;
   border-radius: 10px;

@@ -42,16 +42,19 @@
 .courriers-scroll tbody td[dir="ltr"] { border-inline-end: 1px solid rgba(11, 90, 110, 0.1); }
 .courriers-scroll tbody tr { transition: background-color 0.15s ease; }
 
-/* Courrier qui vient d'être ajouté/modifié : la ligne clignote brièvement. */
+/* Courrier qui vient d'être ajouté/modifié : la ligne clignote brièvement.
+   Le flash passe par un box-shadow intérieur (et non background-color) :
+   les colonnes figées gardent leur fond opaque, sinon le texte des colonnes
+   qui défilent dessous transparaît pendant l'animation. */
 .courriers-scroll tbody tr.row-flash > td {
   animation: row-flash 1.6s ease-out;
 }
 @keyframes row-flash {
-  0%, 45% { background-color: rgba(46, 204, 113, 0.22); }
-  100% { background-color: transparent; }
+  0%, 45% { box-shadow: inset 0 0 0 100vmax rgba(46, 204, 113, 0.22); }
+  100% { box-shadow: inset 0 0 0 100vmax rgba(46, 204, 113, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .courriers-scroll tbody tr.row-flash > td { animation: none; background-color: rgba(46, 204, 113, 0.18); }
+  .courriers-scroll tbody tr.row-flash > td { animation: none; box-shadow: inset 0 0 0 100vmax rgba(46, 204, 113, 0.18); }
 }
 .courriers-scroll tbody td { padding: 0.4rem 0.35rem; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .courriers-scroll .badge { font-size: 0.66rem; white-space: nowrap; }
