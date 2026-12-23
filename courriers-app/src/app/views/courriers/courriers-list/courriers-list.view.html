@@ -205,6 +205,7 @@
       [readOnly]="isPublic()"
       (submitted)="onSubmitted($event)"
       (cancelled)="showForm.set(false)"
+      (warningSelect)="onWarningSelect($event)"
     ></app-courrier-form>
   </app-popup>
 }

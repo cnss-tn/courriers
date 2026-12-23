@@ -288,12 +288,36 @@ export class CourriersListView implements OnInit, AfterViewInit, OnDestroy {
     this.focusSavedCourrier(this.ctrl.lastSavedId());
   }
 
+  /** Clic sur un courrier de la notice d'homonymie : ferme le formulaire et va vers sa ligne. */
+  onWarningSelect(id: string): void {
+    if (!id) return;
+    this.saveToken++;
+    this.showForm.set(false);
+    this.editing.set(null);
+    this.restoreDraft.set(null);
+    this.saveError.set('');
+    this.revealCourrier(id, true);
+  }
+
   /** Affiche la page contenant le courrier `id`, fait défiler jusqu'à sa ligne et la met en évidence. */
   private focusSavedCourrier(id: string | null): void {
-    if (!id) return;
-    const index = this.ctrl.sorted().findIndex((c) => c.id === id);
     // Ligne sortie du filtre après modification : on garde les filtres actifs
     // (l'utilisateur les a choisis ; les effacer l'obligerait à les refaire).
+    this.revealCourrier(id, false);
+  }
+
+  /**
+   * Navigue vers la page du courrier `id` et met sa ligne en évidence.
+   * `resetIfHidden` : si la ligne est masquée par les filtres actifs, on les
+   * efface (navigation explicite vers un courrier précis).
+   */
+  private revealCourrier(id: string | null, resetIfHidden: boolean): void {
+    if (!id) return;
+    let index = this.ctrl.sorted().findIndex((c) => c.id === id);
+    if (index < 0 && resetIfHidden) {
+      this.ctrl.resetFilters();
+      index = this.ctrl.sorted().findIndex((c) => c.id === id);
+    }
     if (index < 0) return;
     this.ctrl.goTo(Math.floor(index / this.ctrl.pageSize()) + 1);
     // Laisse le temps à la page de se rendre avant de cibler la ligne.

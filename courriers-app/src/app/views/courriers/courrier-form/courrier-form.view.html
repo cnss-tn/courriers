@@ -32,9 +32,23 @@
         (newValue)="onNewRef('partie_type', $event)"
       ></app-custom-select>
 
-      <div class="mb-2">
+      <div class="mb-2 identite-field">
         <label class="form-label">هوية الطرف المعني <span class="req">*</span></label>
         <textarea class="form-control form-control-sm" rows="2" formControlName="identitePartie" appAutogrow></textarea>
+        @if (identiteWarnings().length) {
+          <div class="identite-warning" role="status">
+            <div class="identite-warning__head">
+              <span class="identite-warning__header"><span class="identite-warning__icon" aria-hidden="true">⚠</span> الرجاء التأكد من عدم تكرار نفس المراسلة.</span>
+              <button type="button" class="identite-warning__close" (click)="identiteWarnings.set([])" title="إغلاق" aria-label="إغلاق">✕</button>
+            </div>
+            <div class="identite-warning__divider"></div>
+            @for (w of identiteWarnings(); track w.id) {
+              <button type="button" class="identite-warning__item" (click)="onWarningClick(w.id)" [attr.title]="w.numero">
+                <span class="identite-warning__text">▪ <strong class="identite-warning__numero">{{ w.numero }}</strong> ({{ w.status }}):&nbsp;@for (seg of w.segments; track $index) {<span [class.identite-warning__match]="seg.match">{{ seg.text }}</span>}</span>
+              </button>
+            }
+          </div>
+        }
       </div>
     </div>
 
